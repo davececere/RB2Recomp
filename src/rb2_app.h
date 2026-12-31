@@ -6,6 +6,7 @@
 
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
+#include <rex/input/input_system.h>
 #include <rex/kernel/xam/module.h>
 #include <rex/logging.h>
 #include <rex/system/kernel_state.h>
@@ -16,6 +17,7 @@
 
 #include "controller_layout.h"
 #include "native_x_renderer_rb2.h"
+#include "midi_drums.h"
 #include "options.h"
 #include "project.h"
 #include "quit_prompt.h"
@@ -90,6 +92,8 @@ class Rb2App : public rex::ReXApp {
     // A controller or the keyboard on Guitar Hero III's layout gets its song buttons, and the strum switch strums,
     // only while a song runs (src/controller_layout.cpp).
     rb2::InitializeControllerLayout();
+    rb2::InitializeMidiDrums(
+        runtime() ? static_cast<rex::input::InputSystem*>(runtime()->input_system()) : nullptr);
     // Ultrawide (src/widescreen.cpp): the cameras' aspect ratio follows the window.
     if (window()) {
       rb2::SetOutputSize(window()->GetActualPhysicalWidth(), window()->GetActualPhysicalHeight());

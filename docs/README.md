@@ -28,3 +28,4 @@ Building the game, its configuration and how the SDK is modified: [development.m
 | [autoplay.md](autoplay.md): the game plays a part itself | A launcher row (`src/autoplay.cpp`) |
 | [audio-latency.md](audio-latency.md): the sound about 90 ms late (measured) | 4 frames queued; Low latency audio about 21 ms (`src/startup.cpp`) |
 | [dlc.md](dlc.md): the songs of downloadable content | The launcher's DLC page, packages read in place (`launcher/game.h`) |
+| [midi-drums.md](midi-drums.md): opt-in Windows MIDI drum input | Experimental host driver and state tests (`src/midi_drums.cpp`) |
