@@ -4,10 +4,9 @@ This opt-in input driver presents one Windows MIDI input as a separate four-lane
 
 ## Enable
 
-Connect the kit before Play, close MIDI monitors/DAWs that have it open, and add this to the development build's `rb2_options.toml` (or pass the same `--name=value` options):
+Connect the kit before Play, close MIDI monitors/DAWs that have it open, and add this to the game's `rb2.toml` (or pass the same `--name=value` options):
 
 ```toml
-[RB2]
 rb2_midi_enabled = true
 rb2_midi_device = "Alesis Nitro Max"
 rb2_midi_channel = 10
@@ -15,6 +14,8 @@ rb2_midi_min_velocity = 1
 rb2_midi_hold_ms = 24
 rb2_midi_notes = "kick=36;red=38;yellow=46,48;blue=45,49;green=43,51"
 ```
+
+Use flat keys exactly as shown, without a `[RB2]` or `[Input]` heading. The SDK prefixes keys inside TOML tables, so such headings would change these CVar names. Keep custom MIDI settings in `rb2.toml`: the launcher rewrites `rb2_options.toml` with only the settings it knows whenever it saves. If `rb2.toml` does not exist yet, launch the game once and close it first.
 
 The example note numbers must match the module's own MIDI assignments. It is not a preset for every Nitro kit. The device name must exactly match a name logged as `[midi] Input ...`. Empty device name is accepted only when Windows exposes exactly one MIDI input; duplicate names or multiple inputs require an unambiguous device setup. The default channel is 0 (all), not 10. The default mapping covers common GM drum/cymbal aliases; a nonempty `rb2_midi_notes` **replaces** that entire mapping. Supported roles: `red`, `yellow`, `blue`, `green`, `kick`, `start`, `back`, `up`, `down`, `left`, `right`. Multiple notes can feed one role; one note cannot feed several roles. An empty list disables a role. Invalid maps disable only MIDI input and log why.
 
@@ -25,7 +26,6 @@ Navigation notes are optional and have no defaults: assign a spare module contro
 For a single kit on player one, the SDK can merge keyboard menu controls into the same player:
 
 ```toml
-[Input]
 mnk_mode = true
 gamepad_device_subtypes = "keyboard=8"
 ```
