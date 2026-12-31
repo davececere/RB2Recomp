@@ -1,68 +1,48 @@
-# Native MIDI drums (Windows, experimental)
+# MIDI drums through the normal launcher
 
-This opt-in input driver presents one Windows MIDI input as a separate four-lane Rock Band drum kit. Xbox guitars and the existing controller drivers are unchanged. It opens the MIDI port in the game only; a frontend must release any MIDI test/listen handle before starting the game.
+The SDK owns MIDI input and player routing. GXNova Launcher owns device discovery, mapping, monitoring and saved settings. RB2 selects the Rock Band four-lane profile. No game-specific input factory is needed.
 
-## Enable
+## First-time setup
 
-Connect the kit before Play, close MIDI monitors/DAWs that have it open, and add this to the game's `rb2.toml` (or pass the same `--name=value` options):
+1. Connect/power the drum module and open the normal Rock Band 2 Launcher.
+2. Open Controls and select the MIDI module. Turn on Play drums with it.
+3. Hit each pad/cymbal. Its row lights up and is selected; choose Red, Yellow, Blue, Green, Kick or None. Multiple note aliases of the same piece are grouped. Previously unknown notes get their own row.
+4. Adjust the least strength if soft hits do not count. Settings save automatically.
+5. Press Play. The launcher closes its MIDI monitor before starting any game process, including shader preparation.
 
-```toml
-rb2_midi_enabled = true
-rb2_midi_device = "Alesis Nitro Max"
-rb2_midi_channel = 10
-rb2_midi_min_velocity = 1
-rb2_midi_hold_ms = 24
-rb2_midi_notes = "kick=36;red=38;yellow=46,48;blue=45,49;green=43,51"
-```
+The MIDI kit and keyboard are player one; a connected guitar is another independent player. The enabled kit supplies drum capabilities even while the keyboard is used, so it cannot become a guitar during menu navigation. Default drum keyboard controls are Enter for Start/pause, arrows to move, K to select and D to go back. The normal Keyboard page can change them.
 
-Use flat keys exactly as shown, without a `[RB2]` or `[Input]` heading. The SDK prefixes keys inside TOML tables, so such headings would change these CVar names. Keep custom MIDI settings in `rb2.toml`: the launcher rewrites `rb2_options.toml` with only the settings it knows whenever it saves. If `rb2.toml` does not exist yet, launch the game once and close it first.
+The default map is GM-based and is not a preset for every module. On the locally tested Nitro Max, cymbal notes 49 and 51 needed Blue and Green respectively. Use the live rows to verify the module's actual assignments rather than assuming a model-specific preset.
 
-The example note numbers must match the module's own MIDI assignments. It is not a preset for every Nitro kit. The device name must exactly match a name logged as `[midi] Input ...`. Empty device name is accepted only when Windows exposes exactly one MIDI input; duplicate names or multiple inputs require an unambiguous device setup. The default channel is 0 (all), not 10. The default mapping covers common GM drum/cymbal aliases; a nonempty `rb2_midi_notes` **replaces** that entire mapping. Supported roles: `red`, `yellow`, `blue`, `green`, `kick`, `start`, `back`, `up`, `down`, `left`, `right`. Multiple notes can feed one role; one note cannot feed several roles. An empty list disables a role. Invalid maps disable only MIDI input and log why.
+## Versions and saved configuration
 
-Navigation notes are optional and have no defaults: assign a spare module control to a chosen MIDI note for Start/Back or use another controller for setup. For example, append `;start=60;back=61` only if spare module controls actually send those notes; 60/61 are not standard Nitro Start/Back buttons. Player ordering uses the SDK's normal device assignment; the kit identifies itself as `MIDI drums`, subtype 8, so a real guitar remains a guitar. This initial implementation has no launcher MIDI editor.
+The development branch pins the tested SDK and launcher commits. Independently installed binaries are also checked: the launcher reads the runtime's versioned MIDI capability without executing it. An old/unsupported runtime gives an unavailable-MIDI explanation; a future settings schema is read-only. Existing controller setup and saved MIDI text are retained.
 
-## Keyboard menu assistance
-
-For a single kit on player one, the SDK can merge keyboard menu controls into the same player:
+MIDI settings are flat keys in `rb2.toml`, not table headings or the rewritten `rb2_options.toml`:
 
 ```toml
-mnk_mode = true
-gamepad_device_subtypes = "keyboard=8"
+midi_drums_config_version = 1
+midi_drums = "Alesis Nitro Max:layout=rock_band,49=blue,51=green,least=10"
 ```
 
-The keyboard subtype override matters: this game's default configuration otherwise reports the keyboard as a guitar when it is used. Keyboard assistance shares player one only. If a guitar occupies player one and the MIDI kit is player two, use the kit's mapped Start/navigation notes to join and navigate that player. The game's default keys include Enter for Start, D for select, F for back, and Up/Down for menu movement; existing customized key bindings still apply.
+The launcher writes these itself. Keeping them in the base config lets an older launcher save its known options without deleting MIDI setup. The pre-contribution prototype's `rb2_midi_*` settings are replaced by the shared SDK protocol; those prototype keys are not a released compatibility format.
 
-## Behavior and limits
+## Implementation and limits
 
-- Positive-velocity Note On triggers a bounded pulse; immediate or missing Note Off cannot leave a pad held. Zero-velocity Note On is ignored. Channel/velocity filters apply before mapping.
-- Simultaneous pads and kick are combined. Repeated hits queue with an explicit release between pulses; queue size is bounded and hits older than 250 ms expire after a stalled poll/pause.
-- All Sound Off / All Notes Off clear the queued/active pulses. Input follows the SDK's focus and overlay gate, clears when blocked or re-enabled, and discards hits received while blocked. `input_background` retains the SDK's normal focus behavior.
-- Standard four-lane drums only: velocity is a trigger threshold, not per-hit accent strength. Pro cymbal flags, hi-hat pedal state and a dedicated Overdrive pedal are not implemented.
-- Connect before launch. If the device disappears, restart after reconnecting. No hot-plug/reconnection promise in this first version.
-- Port-open errors include the Windows error text. They may mean another app owns the device even when the driver reports a generic allocation/memory error. MIDI failure must not prevent other controllers or the game from working.
+The input/settings helper is shared between the SDK and launcher. Configured MIDI drivers are added by the SDK before focus/overlay callbacks are attached. The WinMM callback performs bounded, allocation-free state work under the driver's mutex; shutdown does not hold it during WinMM calls. Positive Note On triggers a pulse, immediate/missing Note Off cannot leave pads held, stale/full queues do not lose a fresh hit, and blocked input is cleared.
 
-## Implementation
+This first backport is Windows-only. It supports standard drum lanes and a velocity threshold, not per-hit accent strength, pro cymbal flags or hi-hat pedal state. Connect before launch; reconnect/recovery needs restarting. One primary menu keyboard follows the primary MIDI kit. Other modules and multiple MIDI kits need hardware validation.
 
-The game installs `rb2::CreateInputSystem` through `RuntimeConfig::input_factory`. It first creates the SDK's normal drivers, then adds the optional MIDI driver before the SDK attaches its window and input-active callback. Tool modes do not open MIDI ports. No SDK/submodule changes are required.
+## Validation
 
-The driver and WinMM handle stay private to `midi_drums.cpp`. The input system owns the driver. The callback only decodes short messages into bounded state under a mutex; it does not allocate, log or call WinMM. Stop/reset/close run without that mutex so callbacks can finish. Device capabilities advertise only mapped controls, and unsupported device IDs return the SDK's normal disconnected result.
+The SDK's Catch2 input tests cover button values, timing/release edges, channel/velocity filtering, transactional maps, queues, blocked input, serialized launcher settings and independent guitar/kit assignment. The launcher tests cover old/current/future runtime capabilities, unsupported layouts, stale future-schema saves, and preserving configuration comments, quoted keys, BOMs and line endings. See each dependency's tests/midi folder.
 
-`midi_drums_state.h/.cpp` contain platform-independent configuration parsing and pulse state. Mapping indices, queue management, and timing constants are implementation details. Parsing is transactional: a bad replacement cannot partially overwrite the current mapping. The caller supplies a monotonic timestamp and serializes state access.
+The earlier game-local prototype passed physical Nitro Max Freestyle tests including kick, rapid snare, simultaneous snare+kick and menu navigation. Repeat a physical smoke test after the SDK move. Full-song timing/scoring and simultaneous two-player gameplay remain unverified until tested.
 
-## Tests
+## Contribution dependencies
 
-The host-state tests need no game data or SDK:
+This development branch pins commits in davececere/rexglue-sdk and davececere/GXNovaLauncher, both on feature/midi-drums, so a recursive checkout can obtain the in-flight changes. Gitlinks identify exact commits; branch hints do not float normal submodule updates. Do not use `git submodule update --remote` when reproducing the tested build.
 
-```text
-cmake -S . -B out/midi-tests -DRB2_MIDI_TESTS_ONLY=ON
-cmake --build out/midi-tests
-ctest --test-dir out/midi-tests --output-on-failure
-```
+The SDK contribution is a backport to the input API pinned by RB2 (31d39939), not a port of RB2 to SDK main's newer HID API. Confirm the maintainer's desired backport target before opening the SDK PR. The launcher contribution targets current GXNova main and keeps the existing SDK-owned reader and shared setup UI. RB2's update also moves its older launcher pin to GXNova 4.5, which ships a separate gxnova.dll; package the host, DLL, and current notices together.
 
-Six focused cases cover independent Xbox button expectations, simultaneous hits, missing/immediate Note Off, repeated-hit release edges, channel/velocity filtering, controller-reset messages, transactional mapping errors, bounded/stale queues (including fresh input arriving at a full expired queue), and blocked-input transitions. Full validation also requires a Windows build, actual Alesis pads/pedal, guitar+drums together, normal exit releasing the port, occupied-port failure, and a MIDI-disabled regression run. Do not treat passing host-state tests as gameplay acceptance.
-
-## Local validation
-
-Built and tested on Windows x64 with Clang 22.1.3 and an Alesis Nitro Max. Rock Band 2 recognized the device as a drum kit and unlocked Drum Trainer. Physical testing in Freestyle confirmed pads/cymbals, kick, rapid repeated snare hits, simultaneous snare+kick, and keyboard-assisted menu navigation. The host-state tests and full release build passed. MIDI-disabled startup and missing-device fallback also booted, and normal exit released the MIDI port for reopening.
-
-That physical test preceded the review refactor of input registration/state encapsulation. The reviewed build needs a brief physical smoke test again. This is four-lane Freestyle validation on one kit, not yet a long-song timing/score test or simultaneous two-player gameplay test. Other modules and note assignments still need testing.
+Land/review the SDK and launcher changes first, then change RB2's gitlinks to the accepted upstream commits and restore upstream submodule URLs before its upstream merge. The runtime capability and config-version guards are still needed because installed launchers and games can be upgraded separately. These guards protect MIDI setup; they do not promise arbitrary compatibility between unrelated launcher/runtime releases.

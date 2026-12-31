@@ -10,6 +10,14 @@
 
 namespace ui::col {
 
+// GXNova 4's glass surfaces, kept in Rock Band 2's navy/yellow palette.
+inline constexpr ImU32 kGlass = Hex(0x0A1822, 210);
+inline constexpr ImU32 kGlassCard = Hex(0x17171A, 220);
+inline constexpr ImU32 kGlassDark = Hex(0x0A0A0D, 235);
+inline constexpr ImU32 kGlassPanel = Hex(0x121215, 225);
+inline constexpr ImU32 kVeil = Hex(0x050A10, 185);
+
+
 inline constexpr ImU32 kBackground = Hex(0x0A1822);   // the art's ground: under the pages, the art at 4 % over it
 inline constexpr ImU32 kCard = Hex(0x17171A);
 inline constexpr ImU32 kCardRaised = Hex(0x1D1D21);

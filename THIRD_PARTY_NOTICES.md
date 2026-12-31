@@ -16,6 +16,10 @@ NVIDIA and DLSS are trademarks or registered trademarks of NVIDIA Corporation in
 
 ## Rock Band 2 Launcher
 
+Includes code from GXNova Launcher, Copyright (c) 2026 Gustavo Garcia and the GXNova Launcher contributors: https://github.com/ElGuslml/GXNovaLauncher
+
+The current shared launcher (`recomp_launcher/`) is GPL-3.0 with its additional terms; see `recomp_launcher/LICENSE` and `recomp_launcher/ADDITIONAL-TERMS.md`. Keep those files and the launcher's `THIRD_PARTY_NOTICES.md` with binary packages. GXNova 4 uses `gxnova.dll` beside its launcher host; include both. Its newer fonts (Manrope, Unbounded and JetBrains Mono) have their notices in that submodule as well. RB2Recomp's own source remains under its existing LICENSE.
+
 The launcher (the RecompLauncher submodule, `recomp_launcher/`, and this game's `launcher/`) uses SDL 3, Dear ImGui,
 toml++ and stb_image's zlib decoder from the SDK (below), and JSON for Modern C++ from the SDK's inja
 (https://github.com/nlohmann/json, Copyright 2013-2023 Niels Lohmann, MIT;

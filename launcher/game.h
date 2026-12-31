@@ -15,6 +15,10 @@
 
 namespace launcher::game {
 
+#ifdef GXNOVA_HAS_MIDI_PROFILE
+inline constexpr MidiDrumProfile kMidiDrumProfile{true, true, true};
+#endif
+
 // --- Names ---
 
 // The game, as the texts name it ("the .iso file of %s").

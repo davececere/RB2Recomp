@@ -15,7 +15,6 @@
 #include <native_x_renderer/native_x_renderer.h>
 
 #include "controller_layout.h"
-#include "midi_drums.h"
 #include "native_x_renderer_rb2.h"
 #include "options.h"
 #include "project.h"
@@ -34,9 +33,8 @@ class Rb2App : public rex::ReXApp {
   }
 
   // Other hooks the SDK offers (rex/rex_app.h): OnPostInitLogging, OnLoadXexImage, OnPostLoadXexImage.
-  // Use the SDK input factory with the opt-in MIDI kit, and the "xenos" GPU unless another one was given.
+  // Use the "xenos" GPU emulation (rexgpu-xenos.dll) unless another one was given.
   void OnPreSetup(rex::RuntimeConfig& config) override {
-    config.input_factory = rb2::CreateInputSystem;
     if (config.gpu_plugin.empty()) {
       config.gpu_plugin = "xenos";
     }

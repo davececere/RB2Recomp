@@ -12,18 +12,6 @@ project(rb2 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Small host-input tests can be built without game files, codegen, graphics or the SDK.
-option(RB2_MIDI_TESTS_ONLY "Build only the MIDI percussion state tests" OFF)
-if(RB2_MIDI_TESTS_ONLY)
-    enable_testing()
-    add_executable(rb2_midi_tests tests/midi_drums_test.cpp src/midi_drums_state.cpp)
-    target_include_directories(rb2_midi_tests PRIVATE src)
-    foreach(case IN ITEMS buttons pulses filtering mapping backlog input_active)
-        add_test(NAME rb2_midi_${case} COMMAND rb2_midi_tests ${case})
-    endforeach()
-    return()
-endif()
-
 # Same CPU baseline as the official SDK builds (its win-amd64 preset): x86-64-v2, i.e. SSE4.2 and
 # POPCNT on top of the SSSE3/SSE4.1 the SDK code requires. Not -march=native, so the binaries run on
 # any x86-64-v2 CPU.
@@ -88,8 +76,6 @@ set(RB2_SOURCES
     src/guitar_fx.cpp
     src/highway.cpp
     src/intro.cpp
-    src/midi_drums.cpp
-    src/midi_drums_state.cpp
     src/main.cpp
     src/native_x_renderer_rb2.cpp
     src/options.cpp
@@ -109,9 +95,6 @@ else()
 endif()
 
 rexglue_setup_target(rb2 GPU_PLUGINS xenos)
-if(WIN32)
-    target_link_libraries(rb2 PRIVATE winmm)
-endif()
 add_dependencies(rb2 rb2_sources_marker)
 
 # NativeXRenderer: the native renderer (native_x_renderer/README.md), built and linked from the start. Nothing
@@ -152,6 +135,7 @@ if(WIN32)
         GAME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/launcher"
         RC "${CMAKE_CURRENT_SOURCE_DIR}/res/launcher.rc"
         SDK_DIR "${REXSDK_DIR}"
+        MODULES guitar_hero
         INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/src" "${CMAKE_CURRENT_SOURCE_DIR}/res"
         DEFAULT_GAME_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/assets")
     # The game reads which of the launchers' profiles it runs with (src/startup.cpp, ConfigureProfile).
