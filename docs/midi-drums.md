@@ -20,6 +20,18 @@ The example note numbers must match the module's own MIDI assignments. It is not
 
 Navigation notes are optional and have no defaults: assign a spare module control to a chosen MIDI note for Start/Back or use another controller for setup. Note 60 in the example is not a standard Nitro Start button. Player ordering uses the SDK's normal device assignment; the kit identifies itself as `MIDI drums`, subtype 8, so a real guitar remains a guitar. This initial implementation has no launcher MIDI editor.
 
+## Keyboard menu assistance
+
+For a single kit on player one, the SDK can merge keyboard menu controls into the same player:
+
+```toml
+[Input]
+mnk_mode = true
+gamepad_device_subtypes = "keyboard=8"
+```
+
+The keyboard subtype override matters: this game's default configuration otherwise reports the keyboard as a guitar when it is used. Keyboard assistance shares player one only. If a guitar occupies player one and the MIDI kit is player two, use the kit's mapped Start/navigation notes to join and navigate that player. The game's default keys include Enter for Start, D for select, F for back, and Up/Down for menu movement; existing customized key bindings still apply.
+
 ## Behavior and limits
 
 - Positive-velocity Note On triggers a bounded pulse; immediate or missing Note Off cannot leave a pad held. Zero-velocity Note On is ignored. Channel/velocity filters apply before mapping.
