@@ -52,3 +52,9 @@ ctest --test-dir out/midi-tests --output-on-failure
 ```
 
 They cover simultaneous hits, missing/immediate Note Off, repeated hits/release edges, filtering, reset, malformed/ambiguous maps, bounded queues and stale-hit expiry. Full validation also requires a Windows build, actual Alesis pads/pedal, guitar+drums together, normal exit releasing the port, occupied-port failure, and a MIDI-disabled regression run. Do not treat passing host-state tests as gameplay acceptance.
+
+## Local validation
+
+Built and tested on Windows x64 with Clang 22.1.3 and an Alesis Nitro Max. Rock Band 2 recognized the device as a drum kit and unlocked Drum Trainer. Physical testing in Freestyle confirmed pads/cymbals, kick, rapid repeated snare hits, simultaneous snare+kick, and keyboard-assisted menu navigation. The host-state tests and full release build passed. MIDI-disabled startup and missing-device fallback also booted, and normal exit released the MIDI port for reopening.
+
+This is four-lane Freestyle validation on one kit, not yet a long-song timing/score test or simultaneous two-player gameplay test. Other modules and note assignments still need testing.
