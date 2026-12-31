@@ -1,9 +1,18 @@
+// rb2 - native Windows MIDI drums (docs/midi-drums.md).
+
 #pragma once
-namespace rex::input {
-class InputSystem;
+
+#include <memory>
+
+namespace rex::system {
+class IInputSystem;
 }
+
 namespace rb2 {
-// Opt-in. Called after the input system is ready, before the guest runs. No
-// launcher MIDI handle.
-void InitializeMidiDrums(rex::input::InputSystem* input);
+
+// RuntimeConfig::input_factory: preserve the SDK's standard drivers and add the
+// opt-in MIDI kit before the SDK attaches the window and input-active callback.
+// Tool modes never open a MIDI device. The input system owns the driver/port.
+std::unique_ptr<rex::system::IInputSystem> CreateInputSystem(bool tool_mode);
+
 }  // namespace rb2

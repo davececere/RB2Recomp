@@ -16,9 +16,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(RB2_MIDI_TESTS_ONLY "Build only the MIDI percussion state tests" OFF)
 if(RB2_MIDI_TESTS_ONLY)
     enable_testing()
-    add_executable(rb2_midi_tests tests/midi_drums_test.cpp)
+    add_executable(rb2_midi_tests tests/midi_drums_test.cpp src/midi_drums_state.cpp)
     target_include_directories(rb2_midi_tests PRIVATE src)
-    add_test(NAME rb2_midi_state COMMAND rb2_midi_tests)
+    foreach(case IN ITEMS buttons pulses filtering mapping backlog input_active)
+        add_test(NAME rb2_midi_${case} COMMAND rb2_midi_tests ${case})
+    endforeach()
     return()
 endif()
 
@@ -87,6 +89,7 @@ set(RB2_SOURCES
     src/highway.cpp
     src/intro.cpp
     src/midi_drums.cpp
+    src/midi_drums_state.cpp
     src/main.cpp
     src/native_x_renderer_rb2.cpp
     src/options.cpp
